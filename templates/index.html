@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered spam email classifier using Naive Bayes and SVM machine learning models. Detect spam messages instantly.">
+    <title>SpamShield — AI Spam Email Classifier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Animated background particles -->
+    <div class="bg-particles" id="bgParticles"></div>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="header-inner">
+            <div class="logo" id="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M9 12l2 2 4-4"/>
+                    </svg>
+                </div>
+                <span class="logo-text">SpamShield</span>
+            </div>
+            <nav class="nav-links">
+                <a href="#classifier" class="nav-link" id="navClassifier">Classifier</a>
+                <a href="#how-it-works" class="nav-link" id="navHowItWorks">How It Works</a>
+                <a href="#metrics" class="nav-link" id="navMetrics">Metrics</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="heroSection">
+        <div class="hero-content">
+            <div class="hero-badge" id="heroBadge">
+                <span class="badge-dot"></span>
+                Machine Learning Powered
+            </div>
+            <h1 class="hero-title" id="heroTitle">
+                Detect Spam Emails<br>
+                <span class="gradient-text">Instantly with AI</span>
+            </h1>
+            <p class="hero-subtitle" id="heroSubtitle">
+                Powered by Naive Bayes and Support Vector Machine classifiers trained
+                on real-world email data. Paste any message and get instant results.
+            </p>
+            <a href="#classifier" class="hero-cta" id="heroCta">
+                Try the Classifier
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="cta-arrow">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </a>
+        </div>
+        <div class="hero-visual" id="heroVisual">
+            <div class="floating-card card-spam" id="floatingSpam">
+                <div class="card-icon spam-icon">⚠</div>
+                <div class="card-label">SPAM DETECTED</div>
+                <div class="card-snippet">"You've WON $1,000,000! Click here NOW…"</div>
+            </div>
+            <div class="floating-card card-ham" id="floatingHam">
+                <div class="card-icon ham-icon">✓</div>
+                <div class="card-label">SAFE EMAIL</div>
+                <div class="card-snippet">"Meeting rescheduled to 3 PM tomorrow."</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Classifier Section -->
+    <section class="classifier-section" id="classifier">
+        <div class="section-header">
+            <h2 class="section-title" id="classifierTitle">Classify Your Message</h2>
+            <p class="section-desc" id="classifierDesc">
+                Paste an email or SMS below and select a model to classify it.
+            </p>
+        </div>
+
+        <div class="classifier-card" id="classifierCard">
+            <!-- Model selector -->
+            <div class="model-selector" id="modelSelector">
+                <button class="model-btn active" data-model="naive_bayes" id="btnNaiveBayes">
+                    <span class="model-dot"></span>
+                    Naive Bayes
+                </button>
+                <button class="model-btn" data-model="svm" id="btnSVM">
+                    <span class="model-dot"></span>
+                    SVM (Linear)
+                </button>
+            </div>
+
+            <!-- Input area -->
+            <div class="input-area" id="inputArea">
+                <textarea
+                    id="messageInput"
+                    placeholder="Paste your email or message content here…&#10;&#10;Example: Congratulations! You've been selected as a winner. Click the link to claim your $5000 prize now!"
+                    rows="6"
+                ></textarea>
+                <div class="char-count" id="charCount">0 characters</div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="action-row" id="actionRow">
+                <button class="btn-clear" id="btnClear" onclick="clearInput()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                    Clear
+                </button>
+                <button class="btn-classify" id="btnClassify" onclick="classifyMessage()">
+                    <span class="btn-text">Analyze Message</span>
+                    <span class="btn-loader" id="btnLoader"></span>
+                </button>
+            </div>
+
+            <!-- Example messages -->
+            <div class="examples" id="examples">
+                <span class="examples-label">Try examples:</span>
+                <button class="example-chip" id="exampleSpam1" onclick="loadExample('spam1')">💰 Prize scam</button>
+                <button class="example-chip" id="exampleSpam2" onclick="loadExample('spam2')">💊 Pharma spam</button>
+                <button class="example-chip" id="exampleHam1" onclick="loadExample('ham1')">📅 Meeting invite</button>
+                <button class="example-chip" id="exampleHam2" onclick="loadExample('ham2')">👋 Friendly text</button>
+            </div>
+        </div>
+
+        <!-- Results panel -->
+        <div class="results-panel hidden" id="resultsPanel">
+            <div class="result-header" id="resultHeader">
+                <div class="result-icon" id="resultIcon"></div>
+                <div class="result-label" id="resultLabel"></div>
+                <div class="result-badge" id="resultBadge"></div>
+            </div>
+
+            <div class="confidence-section" id="confidenceSection">
+                <h3 class="conf-title">Confidence Breakdown</h3>
+                <div class="conf-bars">
+                    <div class="conf-bar-group">
+                        <div class="conf-bar-label">
+                            <span>Ham (Safe)</span>
+                            <span class="conf-value" id="hamValue">0%</span>
+                        </div>
+                        <div class="conf-bar-track">
+                            <div class="conf-bar-fill ham-fill" id="hamBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="conf-bar-group">
+                        <div class="conf-bar-label">
+                            <span>Spam</span>
+                            <span class="conf-value" id="spamValue">0%</span>
+                        </div>
+                        <div class="conf-bar-track">
+                            <div class="conf-bar-fill spam-fill" id="spamBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="meta-section" id="metaSection">
+                <div class="meta-item">
+                    <span class="meta-key">Model Used</span>
+                    <span class="meta-val" id="metaModel">—</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-key">Preprocessed Text</span>
+                    <span class="meta-val mono" id="metaPreprocessed">—</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="how-section" id="how-it-works">
+        <div class="section-header">
+            <h2 class="section-title" id="howTitle">How It Works</h2>
+            <p class="section-desc" id="howDesc">
+                A supervised machine learning pipeline that learns patterns from labeled email data.
+            </p>
+        </div>
+        <div class="steps-grid" id="stepsGrid">
+            <div class="step-card" id="step1">
+                <div class="step-number">01</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                        <polyline points="14,2 14,8 20,8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                </div>
+                <h3>Data Collection</h3>
+                <p>The SMS Spam Collection dataset containing 5,574 labeled messages is downloaded and loaded automatically.</p>
+            </div>
+            <div class="step-card" id="step2">
+                <div class="step-number">02</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                        <line x1="9" y1="9" x2="9.01" y2="9"/>
+                        <line x1="15" y1="9" x2="15.01" y2="9"/>
+                    </svg>
+                </div>
+                <h3>Text Preprocessing</h3>
+                <p>Messages are cleaned — lowercased, stripped of URLs, punctuation, and stop words, then stemmed using Porter Stemmer.</p>
+            </div>
+            <div class="step-card" id="step3">
+                <div class="step-number">03</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M3 9h18"/>
+                        <path d="M9 21V9"/>
+                    </svg>
+                </div>
+                <h3>TF-IDF Vectorization</h3>
+                <p>Text is converted to numerical features using TF-IDF with up to 5,000 features and bigram support.</p>
+            </div>
+            <div class="step-card" id="step4">
+                <div class="step-number">04</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <h3>Model Training</h3>
+                <p>Two classifiers are trained — Multinomial Naive Bayes and Linear SVM — and evaluated on a 20% test split.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Metrics Section -->
+    <section class="metrics-section" id="metrics">
+        <div class="section-header">
+            <h2 class="section-title" id="metricsTitle">Model Performance</h2>
+            <p class="section-desc" id="metricsDesc">
+                Both models achieve excellent accuracy on the test set.
+            </p>
+        </div>
+        <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-card" id="metricNB">
+                <div class="metric-model">Naive Bayes</div>
+                <div class="metric-value" id="nbAccuracy">~97%</div>
+                <div class="metric-label">Accuracy</div>
+                <div class="metric-detail">
+                    <span>Precision: ~99%</span>
+                    <span>Recall: ~87%</span>
+                </div>
+                <div class="metric-tag">Probabilistic</div>
+            </div>
+            <div class="metric-card featured" id="metricSVM">
+                <div class="metric-badge">★ Recommended</div>
+                <div class="metric-model">SVM (Linear)</div>
+                <div class="metric-value" id="svmAccuracy">~98%</div>
+                <div class="metric-label">Accuracy</div>
+                <div class="metric-detail">
+                    <span>Precision: ~99%</span>
+                    <span>Recall: ~93%</span>
+                </div>
+                <div class="metric-tag">Max-Margin</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section class="tech-section" id="techSection">
+        <div class="section-header">
+            <h2 class="section-title" id="techTitle">Tech Stack</h2>
+        </div>
+        <div class="tech-grid" id="techGrid">
+            <div class="tech-item" id="techPython">
+                <div class="tech-icon">🐍</div>
+                <div class="tech-name">Python 3</div>
+            </div>
+            <div class="tech-item" id="techSklearn">
+                <div class="tech-icon">🧠</div>
+                <div class="tech-name">scikit-learn</div>
+            </div>
+            <div class="tech-item" id="techFlask">
+                <div class="tech-icon">🌐</div>
+                <div class="tech-name">Flask</div>
+            </div>
+            <div class="tech-item" id="techNLTK">
+                <div class="tech-icon">📝</div>
+                <div class="tech-name">NLTK</div>
+            </div>
+            <div class="tech-item" id="techPandas">
+                <div class="tech-icon">🐼</div>
+                <div class="tech-name">Pandas</div>
+            </div>
+            <div class="tech-item" id="techTFIDF">
+                <div class="tech-icon">📊</div>
+                <div class="tech-name">TF-IDF</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer" id="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <div class="logo">
+                    <div class="logo-icon small">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <span class="logo-text">SpamShield</span>
+                </div>
+                <p class="footer-desc">AI-powered spam classification for your inbox.</p>
+            </div>
+            <div class="footer-links">
+                <a href="https://github.com" target="_blank" class="footer-link" id="footerGithub">GitHub</a>
+                <a href="https://scikit-learn.org" target="_blank" class="footer-link" id="footerSklearn">scikit-learn</a>
+                <a href="https://archive.ics.uci.edu/ml/datasets/sms+spam+collection" target="_blank" class="footer-link" id="footerDataset">Dataset</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Built for College Project · 2026</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
